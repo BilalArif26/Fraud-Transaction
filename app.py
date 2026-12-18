@@ -41,31 +41,46 @@ st.markdown(
         --border-subtle: #e2e8f0;
         --border-strong: #cbd5e1;
         --text-primary: #0f172a;
-        --text-secondary: #475569;
+        --text-secondary: #334155;
         --text-muted: #64748b;
         --accent-teal: #0d9488;
         --accent-teal-hover: #0f766e;
-        --risk-low: #059669;
-        --risk-mid: #d97706;
-        --risk-high: #dc2626;
     }
 
     html, body, [class*="css"] {
         font-family: 'Montserrat', sans-serif !important;
-        color: var(--text-primary);
+        color: var(--text-primary) !important;
     }
 
     .stApp {
-        background-color: var(--bg-main);
+        background-color: var(--bg-main) !important;
+        color: var(--text-primary) !important;
     }
 
     [data-testid="stSidebar"] {
-        background-color: var(--bg-sidebar);
-        border-right: 1px solid var(--border-subtle);
+        background-color: var(--bg-sidebar) !important;
+        border-right: 1px solid var(--border-subtle) !important;
     }
 
     [data-testid="stHeader"] {
-        background-color: transparent;
+        background-color: transparent !important;
+    }
+
+    /* Force dark visible colors on all headings, labels, and captions */
+    h1, h2, h3, h4, h5, h6,
+    .stMarkdown h1, .stMarkdown h2, .stMarkdown h3, .stMarkdown h4,
+    [data-testid="stWidgetLabel"] label,
+    [data-testid="stWidgetLabel"] p,
+    label, label p {
+        color: var(--text-primary) !important;
+    }
+
+    .stMarkdown p, .stMarkdown li, [data-testid="stSidebar"] .stRadio label span {
+        color: var(--text-secondary) !important;
+    }
+
+    .stCaption, [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {
+        color: var(--text-muted) !important;
     }
 
     /* Hide default Streamlit form hint */
@@ -73,28 +88,35 @@ st.markdown(
         display: none !important;
     }
 
-    /* Clean light inputs without harsh blue outlines */
+    /* Clean light inputs & placeholders */
     input, textarea, select,
-    [data-baseweb="input"], [data-baseweb="select"], [data-baseweb="textarea"] {
+    [data-baseweb="input"], [data-baseweb="select"], [data-baseweb="textarea"],
+    [data-baseweb="select"] > div {
         background-color: var(--bg-surface) !important;
         color: var(--text-primary) !important;
         border-color: var(--border-strong) !important;
         box-shadow: none !important;
         border-radius: 8px !important;
     }
-    input:focus, textarea:focus,
-    [data-baseweb="input"]:focus-within, [data-baseweb="textarea"]:focus-within {
-        border-color: var(--accent-teal) !important;
-        box-shadow: 0 0 0 1px rgba(13, 148, 136, 0.25) !important;
-        outline: none !important;
+
+    input::placeholder, textarea::placeholder {
+        color: #64748b !important;
+        opacity: 1 !important;
     }
 
-    /* Labels and captions */
-    label, .stMarkdown p, .stMarkdown li {
-        color: var(--text-primary);
+    /* Fix dark selectbox arrow icon background */
+    [data-baseweb="select"] svg {
+        fill: var(--text-secondary) !important;
+        color: var(--text-secondary) !important;
+        background-color: transparent !important;
     }
-    .stCaption, [data-testid="stCaptionContainer"] {
-        color: var(--text-muted) !important;
+
+    /* Form container border */
+    [data-testid="stForm"] {
+        background-color: var(--bg-surface) !important;
+        border: 1px solid var(--border-subtle) !important;
+        border-radius: 12px !important;
+        padding: 1.25rem !important;
     }
 
     /* Custom Cards */
@@ -166,26 +188,10 @@ st.markdown(
         font-weight: 600;
         letter-spacing: 0.02em;
     }
-    .badge-low {
-        background: #ecfdf5;
-        color: #047857;
-        border: 1px solid #a7f3d0;
-    }
-    .badge-caution {
-        background: #fffbeb;
-        color: #b45309;
-        border: 1px solid #fde68a;
-    }
-    .badge-high {
-        background: #fef2f2;
-        color: #b91c1c;
-        border: 1px solid #fecaca;
-    }
-    .badge-neutral {
-        background: #f1f5f9;
-        color: #334155;
-        border: 1px solid #cbd5e1;
-    }
+    .badge-low { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .badge-caution { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .badge-high { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .badge-neutral { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
 
     /* Buttons */
     .stButton > button, .stFormSubmitButton > button {
@@ -195,35 +201,29 @@ st.markdown(
         border: none !important;
         border-radius: 8px !important;
         padding: 0.5rem 1.25rem !important;
-        transition: background-color 0.15s ease;
     }
     .stButton > button:hover, .stFormSubmitButton > button:hover {
         background-color: var(--accent-teal-hover) !important;
         color: #ffffff !important;
     }
 
-    /* Radio Nav */
-    [data-testid="stSidebar"] .stRadio label {
-        padding: 0.35rem 0.25rem;
-        font-size: 0.9rem;
-        font-weight: 500;
-        color: var(--text-secondary);
-    }
-
-    /* Tabs */
+    /* Tabs (active & inactive both clearly visible) */
     .stTabs [data-baseweb="tab-list"] {
         gap: 0.5rem;
-        border-bottom: 1px solid var(--border-subtle);
+        border-bottom: 1px solid var(--border-subtle) !important;
     }
-    .stTabs [data-baseweb="tab"] {
-        background-color: transparent;
-        color: var(--text-secondary);
-        font-weight: 500;
-        border: none;
-        padding: 0.5rem 1rem;
+    .stTabs [data-baseweb="tab"],
+    .stTabs [data-baseweb="tab"] p {
+        background-color: transparent !important;
+        color: #475569 !important;
+        font-weight: 500 !important;
+        border: none !important;
+        padding: 0.5rem 1rem !important;
     }
-    .stTabs [aria-selected="true"] {
+    .stTabs [aria-selected="true"],
+    .stTabs [aria-selected="true"] p {
         color: var(--accent-teal) !important;
+        font-weight: 600 !important;
         border-bottom: 2px solid var(--accent-teal) !important;
     }
 
@@ -241,18 +241,17 @@ st.markdown(
         border-radius: 999px;
     }
 
-    /* Clean divider */
     .vh-divider {
         height: 1px;
         background: var(--border-subtle);
         margin: 1.25rem 0;
     }
 
-    /* File uploader light surface */
     [data-testid="stFileUploaderDropzone"] {
         background-color: var(--bg-elevated) !important;
         border: 1px dashed var(--border-strong) !important;
         border-radius: 10px !important;
+        color: var(--text-primary) !important;
     }
     </style>
     """,
@@ -833,7 +832,8 @@ elif page == "Scan Job":
                     st.session_state["last_scan"] = (result, sources)
 
     if "last_scan" in st.session_state:
-        result, sources = st.session_state["last_scan"]
+        scan_data = st.session_state["last_scan"]
+        result, sources = scan_data[0], scan_data[1]
         score = int(result["risk_score"])
         color = "#dc2626" if score >= 65 else ("#d97706" if score >= 35 else "#059669")
 
