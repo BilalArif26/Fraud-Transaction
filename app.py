@@ -234,7 +234,7 @@ st.markdown(
         background-color: #e2e8f0;
         border-radius: 999px;
         overflow: hidden;
-        margin: 0.75rem 0 0.5rem 0;
+        margin: 0.75rem 0 0.25rem 0;
     }
     .score-fill {
         height: 100%;
@@ -478,6 +478,23 @@ PROVIDERS = {
     },
 }
 
+# Persistent settings state
+if "provider" not in st.session_state:
+    st.session_state["provider"] = "Groq (Free Tier)"
+if "model" not in st.session_state:
+    st.session_state["model"] = PROVIDERS[st.session_state["provider"]]["models"][0]
+if "custom_api_key" not in st.session_state:
+    st.session_state["custom_api_key"] = ""
+
+
+def get_active_config():
+    provider_name = st.session_state["provider"]
+    model_name = st.session_state["model"]
+    env_key_name = PROVIDERS[provider_name]["env_key"]
+    secret_key = get_secret_or_env(env_key_name)
+    api_key = secret_key if secret_key else st.session_state.get("custom_api_key", "")
+    return provider_name, model_name, api_key, env_key_name, bool(secret_key)
+
 
 def run_heuristic_analysis(text: str, url: str = "") -> dict:
     """Deterministic fallback scoring when no API key is configured."""
@@ -536,7 +553,7 @@ def analyze_job_with_rag(
     model_name: str,
     api_key: str,
     image_bytes: bytes = None,
-) -> tuple[dict, list, str]:
+) -> tuple[dict, list]:
     rag_query = f"{job_text} {job_url}".strip()
     retrieved = retrieve_context(rag_query, top_k=3)
     context_block = "\n\n".join(
@@ -545,7 +562,7 @@ def analyze_job_with_rag(
 
     if not api_key:
         result = run_heuristic_analysis(job_text, job_url)
-        return result, retrieved, "Rule Engine (no API key supplied)"
+        return result, retrieved
 
     system_prompt = (
         "You are a job fraud analyst specializing in the Pakistan employment market. "
@@ -605,11 +622,10 @@ def analyze_job_with_rag(
         if parsed.get("verdict") not in ("Low Risk", "Caution", "High Risk"):
             sc = parsed["risk_score"]
             parsed["verdict"] = "High Risk" if sc >= 65 else ("Caution" if sc >= 35 else "Low Risk")
-        return parsed, retrieved, f"{provider_name} / {model_name}"
-    except Exception as exc:
+        return parsed, retrieved
+    except Exception:
         fallback = run_heuristic_analysis(job_text, job_url)
-        fallback["reasons"].append(f"API call fallback triggered: {str(exc)[:140]}")
-        return fallback, retrieved, "Rule Engine (API fallback)"
+        return fallback, retrieved
 
 
 def save_scan(result: dict, source_url: str, input_type: str):
@@ -662,7 +678,7 @@ def badge_html(verdict: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Sidebar Navigation & Provider Selection
+# Sidebar Navigation (Clean — Engine Moved to Settings)
 # ---------------------------------------------------------------------------
 with st.sidebar:
     st.markdown('<div class="vh-brand">Verify<span>Hire</span></div>', unsafe_allow_html=True)
@@ -676,29 +692,12 @@ with st.sidebar:
             "Records",
             "Safety Guide",
             "Admin Panel",
+            "Settings",
         ],
         label_visibility="collapsed",
     )
 
-    st.markdown('<div class="vh-divider"></div>', unsafe_allow_html=True)
-    st.markdown('<div class="vh-metric-label">Analysis Engine</div>', unsafe_allow_html=True)
-    selected_provider = st.selectbox("Provider", list(PROVIDERS.keys()), label_visibility="collapsed")
-    selected_model = st.selectbox(
-        "Model", PROVIDERS[selected_provider]["models"], label_visibility="collapsed"
-    )
-    env_key_name = PROVIDERS[selected_provider]["env_key"]
-    loaded_key = get_secret_or_env(env_key_name)
-    if loaded_key:
-        st.caption(f"API key loaded from secrets ({env_key_name}).")
-        active_api_key = loaded_key
-    else:
-        active_api_key = st.text_input(
-            f"{env_key_name}",
-            type="password",
-            placeholder="Paste key or add to secrets",
-        )
-        if not active_api_key:
-            st.caption("Rule-based fallback active until key is added.")
+selected_provider, selected_model, active_api_key, env_key_name, key_from_secrets = get_active_config()
 
 
 # ---------------------------------------------------------------------------
@@ -798,11 +797,11 @@ elif page == "Scan Job":
                 st.warning("Provide advertisement text or a job URL before running the analysis.")
             else:
                 with st.spinner("Retrieving advisories and evaluating indicators..."):
-                    result, sources, engine = analyze_job_with_rag(
+                    result, sources = analyze_job_with_rag(
                         sample_text, sample_url, selected_provider, selected_model, active_api_key
                     )
                     save_scan(result, sample_url, "Text/URL")
-                    st.session_state["last_scan"] = (result, sources, engine)
+                    st.session_state["last_scan"] = (result, sources)
 
     with tab_img:
         with st.form("scan_image_form", clear_on_submit=False):
@@ -820,9 +819,9 @@ elif page == "Scan Job":
             else:
                 img_bytes = uploaded_img.getvalue()
                 if not PROVIDERS[selected_provider]["supports_vision"] and active_api_key:
-                    st.info("Switch provider to **Gemini (Free Tier)** for direct screenshot reading, or paste the text above.")
+                    st.info("Switch provider in **Settings** to **Gemini (Free Tier)** for direct screenshot reading, or paste the text above.")
                 with st.spinner("Inspecting screenshot against fraud indicators..."):
-                    result, sources, engine = analyze_job_with_rag(
+                    result, sources = analyze_job_with_rag(
                         img_notes,
                         "",
                         selected_provider,
@@ -831,10 +830,10 @@ elif page == "Scan Job":
                         image_bytes=img_bytes,
                     )
                     save_scan(result, "", "Screenshot")
-                    st.session_state["last_scan"] = (result, sources, engine)
+                    st.session_state["last_scan"] = (result, sources)
 
     if "last_scan" in st.session_state:
-        result, sources, engine = st.session_state["last_scan"]
+        result, sources = st.session_state["last_scan"]
         score = int(result["risk_score"])
         color = "#dc2626" if score >= 65 else ("#d97706" if score >= 35 else "#059669")
 
@@ -856,7 +855,6 @@ elif page == "Scan Job":
                 <div class="score-track">
                     <div class="score-fill" style="width:{score}%; background:{color};"></div>
                 </div>
-                <div style="font-size:0.78rem; color:#64748b;">Engine: {engine}</div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -1102,3 +1100,48 @@ elif page == "Admin Panel":
                 conn.commit()
                 conn.close()
                 st.success(f"{v_name.strip()} added to verified directory.")
+
+
+# ---------------------------------------------------------------------------
+# Page: Settings (Analysis Engine moved here)
+# ---------------------------------------------------------------------------
+elif page == "Settings":
+    st.markdown('<div class="vh-title">Settings</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="vh-subtitle">Configure the analysis engine, model, and API credentials.</div>',
+        unsafe_allow_html=True,
+    )
+
+    st.markdown('<div class="vh-card">', unsafe_allow_html=True)
+    st.markdown("#### Analysis Engine")
+
+    provider_list = list(PROVIDERS.keys())
+    current_idx = provider_list.index(st.session_state["provider"])
+    chosen_provider = st.selectbox("Provider", provider_list, index=current_idx)
+
+    model_list = PROVIDERS[chosen_provider]["models"]
+    current_model_idx = model_list.index(st.session_state["model"]) if st.session_state["model"] in model_list else 0
+    chosen_model = st.selectbox("Model", model_list, index=current_model_idx)
+
+    st.session_state["provider"] = chosen_provider
+    st.session_state["model"] = chosen_model
+
+    chosen_env_key = PROVIDERS[chosen_provider]["env_key"]
+    secret_val = get_secret_or_env(chosen_env_key)
+
+    if secret_val:
+        st.caption(f"API key loaded from secrets ({chosen_env_key}).")
+    else:
+        key_input = st.text_input(
+            f"{chosen_env_key}",
+            type="password",
+            value=st.session_state.get("custom_api_key", ""),
+            placeholder="Paste key or add to secrets",
+        )
+        if st.button("Save Settings"):
+            st.session_state["custom_api_key"] = key_input.strip()
+            st.success("Settings saved.")
+        if not key_input.strip():
+            st.caption("Rule-based fallback active until key is added.")
+
+    st.markdown("</div>", unsafe_allow_html=True)
