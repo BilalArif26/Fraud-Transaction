@@ -32,30 +32,83 @@ st.markdown(
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap');
 
-    html, body, [class*="css"], .stApp, button, input, textarea, select, label, p, span, div, h1, h2, h3, h4 {
+    /* Apply Montserrat safely without breaking Streamlit Material icon fonts */
+    html, body, .stApp {
         font-family: 'Montserrat', sans-serif !important;
+        background-color: #f4f6f9 !important;
         color: #0f172a;
     }
 
-    .stApp {
-        background-color: #f4f6f9 !important;
+    h1, h2, h3, h4, p, label, input, textarea, select, li, td, th,
+    .stMarkdown, .stTextInput, .stTextArea, .stSelectbox, .stDataFrame, .stRadio {
+        font-family: 'Montserrat', sans-serif;
     }
 
+    /* Preserve Streamlit Material Symbols icons (fixes 'visibility' & 'keyboard_double_arrow' text bug) */
+    [data-testid="stIconMaterial"],
+    .material-icons,
+    .material-symbols-rounded,
+    [class*="material-symbol"],
+    [class*="material-icon"] {
+        font-family: 'Material Symbols Rounded', 'Material Icons', sans-serif !important;
+        font-weight: normal !important;
+        font-style: normal !important;
+        letter-spacing: normal !important;
+        text-transform: none !important;
+        white-space: nowrap !important;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    /* Clean main container spacing */
+    .block-container {
+        padding-top: 2rem !important;
+        padding-bottom: 2.5rem !important;
+        max-width: 1200px;
+    }
+
+    /* Sidebar */
     [data-testid="stSidebar"] {
         background-color: #ffffff !important;
         border-right: 1px solid #e2e8f0;
     }
 
-    [data-testid="stSidebar"] * {
+    [data-testid="stSidebar"] h3 {
+        font-weight: 700 !important;
         color: #0f172a !important;
+        margin-bottom: 0 !important;
     }
 
+    /* Sidebar nav as clean pill items */
+    [data-testid="stSidebar"] [data-testid="stRadio"] > div {
+        gap: 4px;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stRadio"] label {
+        padding: 8px 12px !important;
+        border-radius: 8px !important;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
+        background-color: #f1f5f9 !important;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stRadio"] label[data-checked="true"],
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
+        background-color: #e6f7f5 !important;
+        color: #0f766e !important;
+        font-weight: 600 !important;
+    }
+
+    /* Metric cards */
     .metric-card {
         background-color: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 12px;
         padding: 18px 20px;
-        margin-bottom: 12px;
+        margin-bottom: 14px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
 
     .metric-label {
@@ -71,7 +124,7 @@ st.markdown(
         font-size: 28px;
         font-weight: 700;
         color: #0f172a !important;
-        line-height: 1.1;
+        line-height: 1.15;
         margin-bottom: 4px;
     }
 
@@ -80,37 +133,79 @@ st.markdown(
         color: #64748b !important;
     }
 
+    /* Bordered content cards */
     [data-testid="stVerticalBlockBorderWrapper"] {
         background-color: #ffffff !important;
         border: 1px solid #e2e8f0 !important;
         border-radius: 12px !important;
-        padding: 14px 18px !important;
+        padding: 16px 20px !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
 
-    .stTextInput input, .stTextArea textarea, .stSelectbox div[data-baseweb="select"] > div {
+    /* Inputs & selects */
+    .stTextInput input,
+    .stTextArea textarea,
+    .stSelectbox div[data-baseweb="select"] > div {
         background-color: #ffffff !important;
         color: #0f172a !important;
         border: 1px solid #cbd5e1 !important;
         border-radius: 8px !important;
     }
 
-    div.stButton > button, div.stFormSubmitButton > button {
+    .stTextInput input:focus,
+    .stTextArea textarea:focus {
+        border-color: #0d9488 !important;
+        box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.12) !important;
+    }
+
+    /* Primary action buttons */
+    div.stButton > button,
+    div.stFormSubmitButton > button {
         background-color: #0d9488 !important;
         color: #ffffff !important;
         border: none !important;
         border-radius: 8px !important;
         font-weight: 600 !important;
-        padding: 0.45rem 1.2rem !important;
+        padding: 0.5rem 1.25rem !important;
+        transition: background-color 0.15s ease;
     }
 
-    div.stButton > button *, div.stFormSubmitButton > button * {
-        color: #ffffff !important;
-    }
-
-    div.stButton > button:hover, div.stFormSubmitButton > button:hover {
+    div.stButton > button:hover,
+    div.stFormSubmitButton > button:hover {
         background-color: #0f766e !important;
     }
 
+    div.stButton > button p,
+    div.stFormSubmitButton > button p {
+        color: #ffffff !important;
+    }
+
+    /* Password eye toggle button stays clean */
+    [data-testid="stTextInput"] button {
+        background-color: transparent !important;
+        color: #475569 !important;
+        border: none !important;
+        box-shadow: none !important;
+    }
+
+    /* Tabs */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 6px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .stTabs [data-baseweb="tab"] {
+        font-weight: 500;
+        color: #475569;
+        padding: 8px 16px;
+    }
+
+    .stTabs [aria-selected="true"] {
+        color: #0f766e !important;
+        font-weight: 600 !important;
+    }
+
+    /* Risk badges */
     .badge-low {
         display: inline-block;
         padding: 4px 10px;
