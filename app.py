@@ -158,8 +158,36 @@ def get_secret(key: str, default: str = "") -> str:
     return os.environ.get(key, default).strip()
 
 
-DATABASE_URL = get_secret("DATABASE_URL")
-USE_POSTGRES = bool(DATABASE_URL and psycopg2 is not None)
+def _sanitize_db_url(raw_url: str) -> str:
+    url = raw_url.strip().strip('"').strip("'")
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    return url
+
+
+DATABASE_URL = _sanitize_db_url(get_secret("DATABASE_URL"))
+DB_ERROR = ""
+USE_POSTGRES = False
+
+if DATABASE_URL and psycopg2 is not None:
+    try:
+        _kwargs = {"connect_timeout": 10}
+        if "sslmode=" not in DATABASE_URL and "localhost" not in DATABASE_URL and "127.0.0.1" not in DATABASE_URL:
+            _kwargs["sslmode"] = "require"
+        _test_conn = psycopg2.connect(DATABASE_URL, **_kwargs)
+        _test_conn.close()
+        USE_POSTGRES = True
+    except Exception as _exc:
+        # Sanitize error so password is never shown
+        _msg = str(_exc)
+        if "@" in DATABASE_URL and "://" in DATABASE_URL:
+            _creds = DATABASE_URL.split("://", 1)[1].split("@", 1)[0]
+            if ":" in _creds:
+                _pw = _creds.split(":", 1)[1]
+                if _pw:
+                    _msg = _msg.replace(_pw, "***")
+        DB_ERROR = _msg
+        USE_POSTGRES = False
 
 
 # ---------------------------------------------------------------------------
@@ -167,9 +195,10 @@ USE_POSTGRES = bool(DATABASE_URL and psycopg2 is not None)
 # ---------------------------------------------------------------------------
 def get_conn():
     if USE_POSTGRES:
-        if "sslmode=" in DATABASE_URL or "localhost" in DATABASE_URL or "127.0.0.1" in DATABASE_URL:
-            return psycopg2.connect(DATABASE_URL)
-        return psycopg2.connect(DATABASE_URL, sslmode="require")
+        kwargs = {"connect_timeout": 10}
+        if "sslmode=" not in DATABASE_URL and "localhost" not in DATABASE_URL and "127.0.0.1" not in DATABASE_URL:
+            kwargs["sslmode"] = "require"
+        return psycopg2.connect(DATABASE_URL, **kwargs)
     return sqlite3.connect("verifyhire.db", check_same_thread=False)
 
 
@@ -861,6 +890,15 @@ elif page == "Settings":
         st.markdown("#### Database Status")
         if USE_POSTGRES:
             st.success("Connected to PostgreSQL (persistent cloud storage active).")
+        elif DB_ERROR:
+            st.error(f"PostgreSQL connection failed — running on local SQLite fallback.")
+            st.code(DB_ERROR)
+            st.info(
+                "Common fixes: (1) Use the Supabase Session Pooler URI (pooler.supabase.com), "
+                "not the Direct Connection URI (db.*.supabase.co). "
+                "(2) Remove brackets around your password. "
+                "(3) URL-encode special characters in your password (@ -> %40, # -> %23, : -> %3A)."
+            )
         else:
             st.warning("Running on local SQLite fallback (set DATABASE_URL in Secrets for PostgreSQL).")
 
