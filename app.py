@@ -180,6 +180,13 @@ st.markdown(
         color: #ffffff !important;
     }
 
+    /* Hide 'Press Enter to submit form' / 'Press Enter to apply' instructions */
+    [data-testid="InputInstructions"],
+    div[data-testid="InputInstructions"] {
+        display: none !important;
+        visibility: hidden !important;
+    }
+
     /* Password eye toggle button stays clean */
     [data-testid="stTextInput"] button {
         background-color: transparent !important;
@@ -780,12 +787,11 @@ elif page == "Scan Job":
     tab_text, tab_img = st.tabs(["Text & URL", "Screenshot Upload"])
 
     with tab_text:
-        with st.form("scan_text_form"):
-            title = st.text_input("Job Title (optional)")
-            company = st.text_input("Company Name (optional)")
-            source_url = st.text_input("Job Listing URL (optional)")
-            ad_text = st.text_area("Job Advertisement Text", height=180, placeholder="Paste the full job post, WhatsApp message, or email content here.")
-            submitted = st.form_submit_button("Analyze Job Ad")
+        title = st.text_input("Job Title (optional)", key="scan_title")
+        company = st.text_input("Company Name (optional)", key="scan_company")
+        source_url = st.text_input("Job Listing URL (optional)", key="scan_url")
+        ad_text = st.text_area("Job Advertisement Text", height=180, placeholder="Paste the full job post, WhatsApp message, or email content here.", key="scan_text")
+        submitted = st.button("Analyze Job Ad", key="btn_analyze_text")
 
         if submitted:
             if not ad_text.strip() and not source_url.strip():
@@ -807,11 +813,10 @@ elif page == "Scan Job":
                     st.session_state["last_scan"] = {"result": result, "advisories": advisories}
 
     with tab_img:
-        with st.form("scan_image_form"):
-            img_title = st.text_input("Job Title (optional)", key="img_title")
-            img_company = st.text_input("Company Name (optional)", key="img_company")
-            uploaded = st.file_uploader("Upload Screenshot", type=["png", "jpg", "jpeg"])
-            img_submitted = st.form_submit_button("Analyze Screenshot")
+        img_title = st.text_input("Job Title (optional)", key="img_title")
+        img_company = st.text_input("Company Name (optional)", key="img_company")
+        uploaded = st.file_uploader("Upload Screenshot", type=["png", "jpg", "jpeg"], key="img_upload")
+        img_submitted = st.button("Analyze Screenshot", key="btn_analyze_img")
 
         if img_submitted:
             if not uploaded:
@@ -872,15 +877,13 @@ elif page == "Verify Company":
     companies = fetch_all("SELECT company_name, official_domain, careers_url, sector, notes FROM verified_companies ORDER BY company_name ASC")
 
     with st.container(border=True):
-        with st.form("verify_company_form"):
-            cname = st.text_input("Company Name")
-            contact = st.text_input("Email Address or Website URL")
-            check_btn = st.form_submit_button("Verify Domain")
+        cname = st.text_input("Company Name", key="verify_cname")
+        contact = st.text_input("Email Address or Website URL", key="verify_contact")
 
-        if check_btn:
+        if cname.strip() and contact.strip():
             domain = extract_domain(contact)
-            if not cname.strip() or not domain:
-                st.warning("Enter both a company name and a valid email or URL.")
+            if not domain:
+                st.warning("Enter a valid email or URL.")
             elif domain in PERSONAL_DOMAINS:
                 st.error(f"Flagged: '{domain}' is a personal email provider, not an official corporate domain.")
             else:
@@ -902,13 +905,12 @@ elif page == "Report a Job":
     st.write("Submit evidence of fraudulent recruitment postings to help warn other job seekers.")
 
     with st.container(border=True):
-        with st.form("report_job_form"):
-            r_company = st.text_input("Company / Poster Name")
-            r_title = st.text_input("Job Title")
-            r_platform = st.selectbox("Platform", ["Facebook", "WhatsApp", "LinkedIn", "Instagram", "Job Portal", "Other"])
-            r_contact = st.text_input("Phone / Email / URL")
-            r_evidence = st.text_area("Evidence & Description", height=140)
-            r_submit = st.form_submit_button("Submit Report")
+        r_company = st.text_input("Company / Poster Name", key="rep_company")
+        r_title = st.text_input("Job Title", key="rep_title")
+        r_platform = st.selectbox("Platform", ["Facebook", "WhatsApp", "LinkedIn", "Instagram", "Job Portal", "Other"], key="rep_platform")
+        r_contact = st.text_input("Phone / Email / URL", key="rep_contact")
+        r_evidence = st.text_area("Evidence & Description", height=140, key="rep_evidence")
+        r_submit = st.button("Submit Report", key="btn_submit_report")
 
         if r_submit:
             if not r_company.strip() or not r_evidence.strip():
@@ -954,24 +956,22 @@ elif page == "Admin Panel":
             st.write("No reports available for moderation.")
         else:
             st.dataframe(reports, use_container_width=True, hide_index=True)
-            with st.form("moderate_report_form"):
-                rep_ids = [r["id"] for r in reports]
-                selected_id = st.selectbox("Select Report ID", rep_ids)
-                new_status = st.selectbox("New Status", ["Pending Review", "Verified Scam", "Dismissed", "Escalated"])
-                mod_submit = st.form_submit_button("Update Status")
+            rep_ids = [r["id"] for r in reports]
+            selected_id = st.selectbox("Select Report ID", rep_ids, key="mod_rep_id")
+            new_status = st.selectbox("New Status", ["Pending Review", "Verified Scam", "Dismissed", "Escalated"], key="mod_status")
+            mod_submit = st.button("Update Status", key="btn_update_status")
             if mod_submit:
                 update_report_status(selected_id, new_status)
                 st.success(f"Report #{selected_id} updated to {new_status}.")
                 st.rerun()
 
     with tab_emp:
-        with st.form("add_employer_form"):
-            ec_name = st.text_input("Company Name")
-            ec_domain = st.text_input("Official Domain (e.g., example.com)")
-            ec_sector = st.text_input("Sector")
-            ec_url = st.text_input("Careers URL")
-            ec_notes = st.text_area("Verification Notes", height=90)
-            ec_submit = st.form_submit_button("Add Employer")
+        ec_name = st.text_input("Company Name", key="emp_name")
+        ec_domain = st.text_input("Official Domain (e.g., example.com)", key="emp_domain")
+        ec_sector = st.text_input("Sector", key="emp_sector")
+        ec_url = st.text_input("Careers URL", key="emp_url")
+        ec_notes = st.text_area("Verification Notes", height=90, key="emp_notes")
+        ec_submit = st.button("Add Employer", key="btn_add_emp")
         if ec_submit:
             if not ec_name.strip() or not ec_domain.strip():
                 st.warning("Company name and official domain are required.")
@@ -1014,8 +1014,7 @@ elif page == "Settings":
         model = st.selectbox("Model", models, index=model_idx)
         user_key = st.text_input("Session API Key (optional override)", value=st.session_state["user_api_key"], type="password")
 
-        if st.button("Save Settings"):
-            st.session_state["llm_provider"] = provider
-            st.session_state["llm_model"] = model
-            st.session_state["user_api_key"] = user_key.strip()
-            st.success("Settings updated.")
+        st.session_state["llm_provider"] = provider
+        st.session_state["llm_model"] = model
+        st.session_state["user_api_key"] = user_key.strip()
+        st.caption("Settings are applied automatically.")
